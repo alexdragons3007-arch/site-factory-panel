@@ -48,8 +48,8 @@ function render(state) {
       <div class="meta-field"><span>Путь правил</span><code>${escapeHtml(node.rulesPath)}</code></div>
       ${node.permissions ? `<div class="meta-field"><span>Доступные инструменты</span><code>${node.permissions.tools.map(escapeHtml).join(' · ')}</code></div><div class="meta-field"><span>Фильтр файлов</span><code class="regex-value">${escapeHtml(node.permissions.fileRegex)}</code></div>` : `<div class="meta-field"><span>Источник данных</span><code>${escapeHtml(node.sourcePath)}</code></div>`}
     </section>
-    ${renderList('Входные данные · reads', node.io.reads)}
-    ${renderList('Выходные данные · writes', node.io.writes)}
+    ${renderList('Входные файлы', node.io.reads)}
+    ${renderList('Выходные файлы', node.io.writes)}
     ${isCartridge ? `
       <section class="cartridge-status">
         <div class="cartridge-status-head"><span class="cartridge-icon">◇</span><div><h3>Статус картриджа</h3><p>Источник отраслевого контекста</p></div></div>

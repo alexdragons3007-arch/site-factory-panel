@@ -1,5 +1,5 @@
 const engineOptions = [
-  ['copilot', 'Copilot Free', '0 ₽'],
+  ['copilot', 'Copilot · бесплатно', '0 ₽'],
   ['roo', 'Roo Code', ''],
   ['both', 'Оба', ''],
 ];

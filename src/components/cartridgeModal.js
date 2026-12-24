@@ -93,7 +93,7 @@ function renderForm(cartridge) {
           <section class="modal-section">
             <div class="modal-section-heading"><span class="modal-step">01</span><div><h3>Паспорт картриджа</h3><p>Имя файла будет .context/&lt;slug&gt;.md</p></div></div>
             <div class="form-grid form-grid-four">
-              <label class="form-field"><span>Slug <i>латиница, цифры, дефис</i></span><input data-field="slug" value="${value('slug')}" placeholder="electrician-rf" autocomplete="off" /></label>
+              <label class="form-field"><span>Идентификатор <i>латиница, цифры, дефис</i></span><input data-field="slug" value="${value('slug')}" placeholder="electrician-rf" autocomplete="off" /></label>
               <label class="form-field"><span>Название</span><input data-field="title" value="${value('title')}" placeholder="Электрик РФ" /></label>
               <label class="form-field"><span>Регион</span><input data-field="region" value="${value('region')}" placeholder="RU" /></label>
               <label class="form-field"><span>Версия</span><input data-field="version" value="${value('version')}" placeholder="2.0.0" /></label>
@@ -108,7 +108,7 @@ function renderForm(cartridge) {
               `).join('')}
             </div>
             <div class="form-grid form-grid-two svg-grid">
-              <label class="form-field textarea-field"><span>SVG-превью для Art-Director и Visual-FX <i>без внешних ресурсов</i></span><textarea data-field="svgPreview" rows="5" spellcheck="false" placeholder="Вставьте локальный фрагмент &lt;svg&gt;…&lt;/svg&gt;">${value('svgPreview')}</textarea></label>
+              <label class="form-field textarea-field"><span>SVG-макет для арт-директора и Visual-FX <i>без внешних ресурсов</i></span><textarea data-field="svgPreview" rows="5" spellcheck="false" placeholder="Вставьте локальный фрагмент &lt;svg&gt;…&lt;/svg&gt;">${value('svgPreview')}</textarea></label>
               <div class="svg-preview-panel"><span>Локальный предпросмотр</span><div class="svg-preview-host" data-svg-preview></div></div>
             </div>
           </section>
