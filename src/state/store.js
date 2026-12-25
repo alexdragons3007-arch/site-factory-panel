@@ -1,7 +1,17 @@
 import defaultManifest from '../data/defaultManifest.js';
 
 const STORAGE_KEY = 'site-factory-panel-state-v2';
+const UI_PREFERENCES_VERSION = 1;
 const fastRedesignNodes = new Set(['node_cartridge', 'node_visual_fx', 'node_qa_devops']);
+const legacyDefaultPositions = {
+  node_cartridge: [90, 270],
+  node_orchestrator: [300, 110],
+  node_strategist: [510, 270],
+  node_art_director: [720, 270],
+  node_frontend: [930, 270],
+  node_visual_fx: [1140, 270],
+  node_qa_devops: [1350, 110],
+};
 const listeners = new Set();
 let saveTimer;
 
@@ -41,8 +51,10 @@ function createDefaultState() {
     edges: defaultManifest.edges.map((edge) => ({ ...edge })),
     presets: Object.fromEntries(defaultManifest.presets.map((preset) => [preset.id, preset.default])),
     selectedNode: 'node_orchestrator',
+    inspectorOpen: false,
+    uiPreferencesVersion: UI_PREFERENCES_VERSION,
     engineTarget: 'copilot',
-    showContextEdges: true,
+    showContextEdges: false,
     viewport: { scale: 1, x: 0, y: 0 },
     cartridge: createDefaultCartridge(),
     storageStatus: 'saved',
@@ -70,6 +82,23 @@ function normalizeCartridge(saved) {
   };
 }
 
+function migrateLegacyDefaultLayout(nodes) {
+  if (nodes.length !== Object.keys(legacyDefaultPositions).length) return;
+  const isLegacyLayout = nodes.every((node) => {
+    const position = legacyDefaultPositions[node.id];
+    return position && node.x === position[0] && node.y === position[1];
+  });
+  if (!isLegacyLayout) return;
+  nodes.forEach((node) => {
+    const position = defaultManifest.nodes.find((item) => item.id === node.id)?.ui;
+    if (!position) return;
+    node.x = position.x;
+    node.y = position.y;
+    node.ui.x = position.x;
+    node.ui.y = position.y;
+  });
+}
+
 function loadSavedState() {
   const initial = createDefaultState();
   try {
@@ -83,7 +112,10 @@ function loadSavedState() {
     }
 
     const restoredNodes = saved.nodes.map((node, index) => normalizeNode(node, index));
-    if (restoredNodes.length && restoredNodes.every(Boolean)) initial.nodes = restoredNodes;
+    if (restoredNodes.length && restoredNodes.every(Boolean)) {
+      migrateLegacyDefaultLayout(restoredNodes);
+      initial.nodes = restoredNodes;
+    }
     initial.edges = saved.edges.filter((edge) => edge && typeof edge.source === 'string' && typeof edge.target === 'string');
     if (saved.presets && typeof saved.presets === 'object') {
       Object.keys(initial.presets).forEach((id) => {
@@ -92,7 +124,9 @@ function loadSavedState() {
     }
     initial.selectedNode = initial.nodes.some((node) => node.id === saved.selectedNode) ? saved.selectedNode : initial.selectedNode;
     initial.engineTarget = ['copilot', 'roo', 'both'].includes(saved.engineTarget) ? saved.engineTarget : initial.engineTarget;
-    initial.showContextEdges = typeof saved.showContextEdges === 'boolean' ? saved.showContextEdges : true;
+    initial.showContextEdges = saved.uiPreferencesVersion >= UI_PREFERENCES_VERSION && typeof saved.showContextEdges === 'boolean'
+      ? saved.showContextEdges
+      : false;
     if (saved.viewport && Number.isFinite(saved.viewport.scale) && saved.viewport.scale > 0) {
       initial.viewport = {
         scale: saved.viewport.scale,
@@ -213,6 +247,11 @@ export const store = {
   selectNode(id) {
     if (!state.nodes.some((node) => node.id === id)) return;
     state.selectedNode = id;
+    state.inspectorOpen = true;
+    notify();
+  },
+  closeInspector() {
+    state.inspectorOpen = false;
     notify();
   },
   moveNode(id, x, y) {

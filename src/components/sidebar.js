@@ -51,8 +51,6 @@ function render(state) {
         <span class="mini-switch ${state.showContextEdges ? 'on' : ''}"></span>
       </button>
       <div class="legend-row"><span class="legend-line handoff-line"></span><span>Передача этапа</span></div>
-      <div class="legend-row"><span class="legend-line loop-line"></span><span>Возврат с ошибками</span></div>
-      <div class="legend-row"><span class="legend-line complete-line"></span><span>Готово / подтверждено</span></div>
     </section>
     <div class="sidebar-footer"><span class="footer-led"></span>Автономный режим активен</div>
   `;

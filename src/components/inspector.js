@@ -31,6 +31,7 @@ function render(state) {
   return `
     <div class="panel-heading inspector-heading">
       <div><p class="eyebrow">Инспектор узла</p><h2>Параметры этапа</h2></div>
+      <button type="button" class="icon-button inspector-close" data-close-inspector aria-label="Закрыть инспектор">×</button>
     </div>
     <div class="selected-node-card" style="--node-accent:${node.ui.accent}">
       <div class="selected-node-top"><span class="node-type-chip">${node.type === 'context' ? 'КОНТЕКСТ' : 'АГЕНТ'}</span><span class="selected-indicator ${active ? 'active' : ''}"></span></div>
@@ -61,6 +62,9 @@ function render(state) {
 }
 
 export function mountInspector(container, store) {
+  container.addEventListener('click', (event) => {
+    if (event.target.closest('[data-close-inspector]')) store.closeInspector();
+  });
   container.addEventListener('change', (event) => {
     const toggle = event.target.closest('[data-node-toggle]');
     if (toggle) store.toggleNode(toggle.dataset.nodeToggle);
@@ -72,5 +76,6 @@ export function mountInspector(container, store) {
   });
   return store.subscribe((state) => {
     container.innerHTML = render(state);
+    container.classList.toggle('is-open', state.inspectorOpen);
   });
 }

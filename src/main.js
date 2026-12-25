@@ -32,12 +32,27 @@ app.innerHTML = `
       <button class="action-button reset-project-button" data-reset-project title="Удалить локальные настройки и восстановить проект по умолчанию"><span>↺</span> Сбросить проект</button>
       <button class="action-button import-button"><span>↑</span> Импорт</button>
       <button class="action-button preview-button" data-open-export><span>⇩</span> Предпросмотр / ZIP</button>
+      <button class="action-button help-button" data-open-help aria-label="Как пользоваться"><span aria-hidden="true">?</span><span class="help-label">Как пользоваться</span></button>
       <button class="avatar-button" aria-label="Пользователь">SF</button>
     </header>
     <div class="workspace">
       <aside class="sidebar panel" id="sidebar"></aside>
       <main class="canvas-area" id="canvas"></main>
       <aside class="inspector panel" id="inspector"></aside>
+    </div>
+    <div class="help-layer" data-help-layer hidden>
+      <section class="help-dialog" role="dialog" aria-modal="true" aria-labelledby="help-title">
+        <div class="help-dialog-heading">
+          <div><p class="eyebrow">Краткая инструкция</p><h2 id="help-title">Как пользоваться пультом</h2></div>
+          <button type="button" class="icon-button" data-close-help aria-label="Закрыть шпаргалку">×</button>
+        </div>
+        <ol class="help-steps">
+          <li><span>1</span><p>Выберите нужные пресеты слева.</p></li>
+          <li><span>2</span><p>Заполните «Картридж и ТЗ».</p></li>
+          <li><span>3</span><p>Скачайте архив в «Предпросмотр / ZIP».</p></li>
+          <li><span>4</span><p>Залейте файлы из ZIP в новый репозиторий из шаблона <code>site-factory-core</code> и вставьте <code>START_PROMPT.txt</code> в первый чат Copilot в Codespaces.</p></li>
+        </ol>
+      </section>
     </div>
     <div class="toast" role="status" aria-live="polite"></div>
   </div>`;
@@ -57,6 +72,11 @@ mountImporter({
 mountExportModal(appShell, store, toast);
 
 document.querySelector('.topbar').addEventListener('click', (event) => {
+  if (event.target.closest('[data-open-help]')) {
+    appShell.querySelector('[data-help-layer]').hidden = false;
+    appShell.querySelector('[data-close-help]').focus();
+    return;
+  }
   const button = event.target.closest('[data-canvas-action]');
   if (button) {
     const actions = {
@@ -84,6 +104,15 @@ document.querySelector('.topbar').addEventListener('click', (event) => {
 
 appShell.addEventListener('open-cartridge-editor', () => {
   cartridgeModal.open();
+});
+
+appShell.addEventListener('click', (event) => {
+  const helpLayer = appShell.querySelector('[data-help-layer]');
+  if (event.target.closest('[data-close-help]') || event.target === helpLayer) helpLayer.hidden = true;
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') appShell.querySelector('[data-help-layer]').hidden = true;
 });
 
 let previouslyFailedStorage = false;

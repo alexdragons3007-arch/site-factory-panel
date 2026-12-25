@@ -1,7 +1,17 @@
-const SCENE_WIDTH = 1800;
+const SCENE_WIDTH = 1080;
 const SCENE_HEIGHT = 650;
-const NODE_WIDTH = 210;
-const NODE_HEIGHT = 146;
+const NODE_WIDTH = 260;
+const NODE_HEIGHT = 164;
+
+const nodePresentation = {
+  node_cartridge: { step: '◇', description: 'Контекст отрасли для всех этапов' },
+  node_orchestrator: { step: '1', label: 'Оркестратор', description: 'Разбирает ТЗ и план' },
+  node_strategist: { step: '2', label: 'Смысловик', description: 'Пишет тексты без воды' },
+  node_art_director: { step: '3', label: 'Арт-директор', description: 'Делает дизайн-систему' },
+  node_frontend: { step: '4', label: 'Frontend-сборщик', description: 'Собирает код и config.js' },
+  node_visual_fx: { step: '5', label: 'Visual-FX', description: 'Полирует 3D и SVG' },
+  node_qa_devops: { step: '6', label: 'QA & DevOps', description: 'Проверяет сборку и РФ-автономность' },
+};
 
 function escapeHtml(value = '') {
   return String(value).replace(/[&<>"']/g, (character) => ({
@@ -10,32 +20,32 @@ function escapeHtml(value = '') {
 }
 
 function nodeMarkup(node) {
-  const isContext = node.type === 'context';
+  const presentation = nodePresentation[node.id] || { step: '', description: '' };
+  const label = presentation.label || node.label;
   return `
-    <article class="factory-node ${node.active ? '' : 'is-disabled'}" data-node="${escapeHtml(node.id)}" style="--node-accent:${escapeHtml(node.ui.accent)};transform:translate(${node.x}px,${node.y}px)" tabindex="0" aria-label="${escapeHtml(node.label)}">
+    <article class="factory-node ${node.active ? '' : 'is-disabled'}" data-node="${escapeHtml(node.id)}" style="--node-accent:${escapeHtml(node.ui.accent)};transform:translate(${node.x}px,${node.y}px)" tabindex="0" aria-label="${escapeHtml(label)}">
       <span class="node-port input-port" aria-hidden="true"></span>
       <span class="node-port output-port" aria-hidden="true"></span>
       <div class="node-accent-bar"></div>
       <div class="node-card-content">
         <div class="node-card-top">
-          <span class="node-kind-icon">${isContext ? '◇' : '◈'}</span>
-          <span class="node-kind">${isContext ? 'КОНТЕКСТ' : 'АГЕНТ'}</span>
+          <span class="node-step">${escapeHtml(presentation.step)}</span>
           <button type="button" class="node-toggle ${node.active ? 'on' : ''}" data-toggle-node="${node.id}" aria-pressed="${node.active}" aria-label="${node.active ? 'Выключить' : 'Включить'} узел"></button>
         </div>
-        <h3>${escapeHtml(node.label)}</h3>
-        <p>${escapeHtml(node.slug)}</p>
-        <div class="node-card-footer"><span class="node-state-dot"></span><span>${node.active ? 'Готов к запуску' : 'Отключён'}</span><span class="node-more">•••</span></div>
+        <h3>${escapeHtml(label)}</h3>
+        <p>${escapeHtml(presentation.description)}</p>
       </div>
     </article>`;
 }
 
 function pathFor(edge, source, target) {
-  const startX = source.x + NODE_WIDTH;
-  const startY = source.y + 75;
-  const endX = target.x;
-  const endY = target.y + 75;
+  const isNextRow = target.y > source.y;
+  const startX = source.x + (isNextRow ? NODE_WIDTH / 2 : NODE_WIDTH);
+  const startY = source.y + (isNextRow ? NODE_HEIGHT : NODE_HEIGHT / 2);
+  const endX = target.x + (isNextRow ? NODE_WIDTH / 2 : 0);
+  const endY = target.y + (isNextRow ? 0 : NODE_HEIGHT / 2);
   const direction = endX >= startX ? 1 : -1;
-  const curve = Math.max(58, Math.abs(endX - startX) * 0.42);
+  const curve = Math.min(Math.max(20, Math.abs(endX - startX) * 0.42), Math.abs(endX - startX) / 2);
   const controlOne = startX + curve * direction;
   const controlTwo = endX - curve * direction;
   return `M ${startX} ${startY} C ${controlOne} ${startY}, ${controlTwo} ${endY}, ${endX} ${endY}`;
@@ -45,6 +55,7 @@ function edgeMarkup(state) {
   const byId = new Map(state.nodes.map((node) => [node.id, node]));
   return state.edges.map((edge) => {
     if (edge.type === 'context-inject' && !state.showContextEdges) return '';
+    if (edge.type !== 'handoff' && edge.type !== 'context-inject') return '';
     const source = byId.get(edge.source);
     const target = byId.get(edge.target);
     if (!source || !target) return '';
@@ -93,23 +104,18 @@ export function mountCanvas(container, store) {
       element.style.setProperty('--node-accent', node.ui.accent);
       const cartridge = node.id === 'node_cartridge' ? state.cartridge : null;
       const customCartridge = cartridge?.mode === 'custom';
-      element.setAttribute('aria-label', customCartridge && cartridge.title ? cartridge.title : node.label);
-      element.querySelector('.node-card-content h3').textContent = customCartridge && cartridge.title ? cartridge.title : node.label;
-      element.querySelector('.node-card-content p').textContent = customCartridge
-        ? (cartridge.slug ? `.context/${cartridge.slug}.md` : 'Свой картридж')
-        : node.id === 'node_cartridge' ? '.context/ACTIVE.md · NONE' : node.slug;
+      const presentation = nodePresentation[node.id] || { step: '', label: node.label, description: '' };
+      const label = customCartridge && cartridge.title ? cartridge.title : presentation.label || node.label;
+      element.setAttribute('aria-label', `${label}. ${presentation.description}`);
+      element.querySelector('.node-step').textContent = presentation.step;
+      element.querySelector('.node-card-content h3').textContent = label;
+      element.querySelector('.node-card-content p').textContent = presentation.description;
       element.classList.toggle('is-disabled', !node.active);
       element.classList.toggle('is-selected', state.selectedNode === node.id);
       const toggle = element.querySelector('.node-toggle');
       toggle.classList.toggle('on', node.active);
       toggle.setAttribute('aria-pressed', String(node.active));
       toggle.setAttribute('aria-label', `${node.active ? 'Выключить' : 'Включить'} узел`);
-      element.querySelector('.node-card-footer span:nth-child(2)').textContent = node.active ? 'Готов к запуску' : 'Отключён';
-      if (node.id === 'node_cartridge') {
-        element.querySelector('.node-card-footer span:nth-child(2)').textContent = node.active
-          ? customCartridge ? 'Картридж подключён' : 'Универсальный режим'
-          : 'Отключён';
-      }
     });
     edgeGroup.innerHTML = edgeMarkup(state);
     const { scale, x, y } = state.viewport;
@@ -227,7 +233,7 @@ export function mountCanvas(container, store) {
   }, { passive: false });
 
   const unsubscribe = store.subscribe(update);
-  if (!store.getState().restored) requestAnimationFrame(fitGraph);
+  requestAnimationFrame(fitGraph);
   const resizeObserver = new ResizeObserver(fitGraph);
   resizeObserver.observe(viewportElement);
 
